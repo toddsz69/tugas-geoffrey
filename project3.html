@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 3 — To Do List App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0b0f1a; --card: #161d2e; --border: #1f2d45;
+      --accent: #4ade80; --accent2: #22d3ee; --text: #e2e8f0; --muted: #64748b; --radius: 16px;
+    }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; min-height: 100vh; }
+
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; background: rgba(11,15,26,.9); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 99;
+    }
+    .nav-logo { font-family: 'Syne', sans-serif; font-weight: 800; color: var(--accent); }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: .4rem; padding: .5rem 1rem;
+      border-radius: 999px; background: rgba(74,222,128,.1); border: 1px solid rgba(74,222,128,.3);
+      color: var(--accent); font-size: .85rem; font-weight: 600; text-decoration: none; transition: background .2s;
+    }
+    .back-btn:hover { background: rgba(74,222,128,.2); }
+
+    .hero { padding: 4rem 2rem 2rem; text-align: center; background: radial-gradient(ellipse at center top, rgba(74,222,128,.1), transparent 60%); }
+    .tag { display: inline-block; padding: .25rem .8rem; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1rem; }
+    h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 800; letter-spacing: -.03em; background: linear-gradient(135deg, #fff 40%, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { color: var(--muted); margin-top: .5rem; }
+
+    main { max-width: 760px; margin: 0 auto; padding: 3rem 2rem 5rem; }
+
+    .desc-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem; margin-bottom: 2rem; }
+    .card-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 600; margin-bottom: .75rem; }
+    .desc-card p { color: var(--muted); font-size: .95rem; }
+
+    .todo-app { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 2rem; }
+    .todo-header { padding: 1.5rem; border-bottom: 1px solid var(--border); }
+    .todo-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .todo-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; }
+    .todo-stats { font-size: .8rem; color: var(--muted); }
+    .todo-stats span { color: var(--accent); font-weight: 600; }
+    .todo-input-row { display: flex; gap: .75rem; }
+    .todo-input {
+      flex: 1; background: rgba(0,0,0,.3); border: 1px solid var(--border);
+      border-radius: 12px; padding: .7rem 1rem; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .9rem;
+      outline: none; transition: border-color .2s;
+    }
+    .todo-input:focus { border-color: var(--accent); }
+    .todo-input::placeholder { color: var(--muted); }
+    .todo-add-btn {
+      padding: .7rem 1.2rem; border: none; border-radius: 12px; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #0b0f1a; font-weight: 700; font-size: .9rem; transition: opacity .2s;
+    }
+    .todo-add-btn:hover { opacity: .85; }
+    .todo-filters { display: flex; gap: .5rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); }
+    .filter-btn {
+      padding: .3rem .85rem; border-radius: 999px; border: none; cursor: pointer;
+      font-family: 'DM Sans', sans-serif; font-size: .8rem; font-weight: 500; transition: all .2s;
+      background: transparent; color: var(--muted);
+    }
+    .filter-btn.active { background: rgba(74,222,128,.15); color: var(--accent); border: 1px solid rgba(74,222,128,.3); }
+    .todo-list { padding: 1rem; min-height: 200px; }
+    .empty-state { text-align: center; padding: 2rem; color: var(--muted); font-size: .9rem; }
+    .todo-item {
+      display: flex; align-items: center; gap: .75rem;
+      padding: .85rem 1rem; border-radius: 10px; transition: background .15s;
+      animation: slideIn .25s ease;
+    }
+    .todo-item:hover { background: rgba(255,255,255,.03); }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+    .todo-check {
+      width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border);
+      cursor: pointer; flex-shrink: 0; transition: all .2s; background: transparent;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .todo-item.done .todo-check { background: var(--accent); border-color: var(--accent); }
+    .todo-item.done .todo-check::after { content: '✓'; color: #0b0f1a; font-size: .75rem; font-weight: 700; }
+    .todo-text { flex: 1; font-size: .9rem; transition: color .2s; }
+    .todo-item.done .todo-text { text-decoration: line-through; color: var(--muted); }
+    .todo-delete {
+      background: none; border: none; cursor: pointer; color: var(--muted);
+      font-size: 1rem; padding: .25rem; border-radius: 6px; transition: color .2s, background .2s;
+      opacity: 0;
+    }
+    .todo-item:hover .todo-delete { opacity: 1; }
+    .todo-delete:hover { color: #f87171; background: rgba(239,68,68,.1); }
+
+    .skill-tags { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .skill-tag { padding: .3rem .8rem; border-radius: 999px; background: rgba(74,222,128,.08); border: 1px solid rgba(74,222,128,.2); color: var(--accent); font-size: .8rem; }
+
+    footer { text-align: center; padding: 2rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .8rem; }
+    @media (max-width: 600px) { main { padding: 2rem 1.25rem 4rem; } }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-logo">Project 3</div>
+    <a href="index.html" class="back-btn">← Kembali</a>
+  </nav>
+
+  <div class="hero">
+    <div class="tag">Project 03</div>
+    <h1>To Do List App</h1>
+    <p>Aplikasi manajemen tugas interaktif berbasis JavaScript</p>
+  </div>
+
+  <main>
+    <div class="desc-card">
+      <div class="card-label">Deskripsi Project</div>
+      <p>Project ketiga ini adalah aplikasi To Do List yang dibuat menggunakan JavaScript. Pengguna dapat menambahkan tugas baru, menandai tugas sebagai selesai, dan menghapus tugas yang tidak diperlukan. Tersedia juga filter untuk melihat semua tugas, tugas aktif, atau tugas yang sudah selesai.</p>
+    </div>
+
+    <div class="todo-app">
+      <div class="todo-header">
+        <div class="todo-title-row">
+          <div class="todo-title">📋 Daftar Tugas Saya</div>
+          <div class="todo-stats"><span id="remaining">0</span> tugas tersisa</div>
+        </div>
+        <div class="todo-input-row">
+          <input type="text" class="todo-input" id="todoInput" placeholder="Tambah tugas baru..." />
+          <button class="todo-add-btn" onclick="addTodo()">+ Tambah</button>
+        </div>
+      </div>
+      <div class="todo-filters">
+        <button class="filter-btn active" onclick="setFilter('all', this)">Semua</button>
+        <button class="filter-btn" onclick="setFilter('active', this)">Aktif</button>
+        <button class="filter-btn" onclick="setFilter('done', this)">Selesai</button>
+      </div>
+      <div class="todo-list" id="todoList">
+        <div class="empty-state">Belum ada tugas. Tambahkan tugas di atas! ✨</div>
+      </div>
+    </div>
+
+    <div class="desc-card">
+      <div class="card-label">Teknologi yang Digunakan</div>
+      <div class="skill-tags">
+        <span class="skill-tag">HTML5</span>
+        <span class="skill-tag">CSS3</span>
+        <span class="skill-tag">JavaScript</span>
+        <span class="skill-tag">DOM Manipulation</span>
+        <span class="skill-tag">Event Handling</span>
+        <span class="skill-tag">Array Methods</span>
+      </div>
+    </div>
+
+    <div style="text-align:center; margin-top: 2rem;">
+      <a href="index.html" class="back-btn" style="font-size:.95rem; padding:.7rem 1.6rem;">← Kembali ke Halaman Utama</a>
+    </div>
+  </main>
+
+  <footer>© 2026 Report Siswa TIK · Kelas XI</footer>
+
+  <script>
+    console.log("✅ Project 3: To Do List App aktif!");
+
+    let todos = [
+      { id: 1, text: 'Belajar HTML dasar', done: true },
+      { id: 2, text: 'Latihan CSS Flexbox', done: true },
+      { id: 3, text: 'Belajar JavaScript DOM', done: false },
+      { id: 4, text: 'Selesaikan project website', done: false },
+    ];
+    let currentFilter = 'all';
+    let nextId = 5;
+
+    function render() {
+      const list = document.getElementById('todoList');
+      const filtered = todos.filter(t =>
+        currentFilter === 'all' ? true :
+        currentFilter === 'active' ? !t.done : t.done
+      );
+      const remaining = todos.filter(t => !t.done).length;
+      document.getElementById('remaining').textContent = remaining;
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty-state">Tidak ada tugas untuk ditampilkan 🎉</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => `
+        <div class="todo-item ${t.done ? 'done' : ''}" id="item-${t.id}">
+          <div class="todo-check" onclick="toggle(${t.id})"></div>
+          <div class="todo-text">${t.text}</div>
+          <button class="todo-delete" onclick="deleteTodo(${t.id})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addTodo() {
+      const input = document.getElementById('todoInput');
+      const text = input.value.trim();
+      if (!text) { alert('Masukkan nama tugas terlebih dahulu!'); return; }
+      todos.push({ id: nextId++, text, done: false });
+      input.value = '';
+      console.log(`➕ Tugas ditambahkan: "${text}"`);
+      render();
+    }
+
+    function toggle(id) {
+      const t = todos.find(t => t.id === id);
+      if (t) { t.done = !t.done; console.log(`${t.done ? '✅' : '🔄'} Tugas: "${t.text}"`); render(); }
+    }
+
+    function deleteTodo(id) {
+      const t = todos.find(t => t.id === id);
+      todos = todos.filter(t => t.id !== id);
+      console.log(`🗑️ Tugas dihapus: "${t?.text}"`);
+      render();
+    }
+
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    document.getElementById('todoInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+
+    render();
+  </script>
+</body>
+</html>
